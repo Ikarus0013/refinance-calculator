@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Loan Refinance Tracker</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --panel: #ffffff;
+    --soft: #f0f2f5;
+    --line: #e4e7ec;
+    --txt: #15181f;
+    --mut: #6b7280;
+    --good: #15a35b;
+    --goodbg: #e7f7ee;
+    --bad: #dc2626;
+    --badbg: #fdeaea;
+    --warn: #b7791f;
+    --warnbg: #fdf4e3;
+    --accent: #2563eb;
+    --accentbg: #e8effd;
+    --shadow: 0 1px 3px rgba(16,24,40,.06), 0 1px 2px rgba(16,24,40,.04);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--txt);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .layout { display: flex; min-height: 100vh; }
+
+  /* Sidebar */
+  .side {
+    width: 248px; flex-shrink: 0; background: var(--panel);
+    border-right: 1px solid var(--line); padding: 22px 16px;
+    display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh;
+  }
+  .brand { font-size: 16px; font-weight: 700; padding: 4px 10px 18px; display:flex; align-items:center; gap:9px; }
+  .brand .dot { width: 22px; height: 22px; border-radius: 7px; background: var(--accent);
+    display:inline-flex; align-items:center; justify-content:center; color:#fff; font-size:13px; }
+  .nav a {
+    display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 9px;
+    color: var(--mut); text-decoration: none; font-weight: 500; font-size: 14px; cursor: pointer;
+  }
+  .nav a:hover { background: var(--soft); color: var(--txt); }
+  .nav a.active { background: var(--accentbg); color: var(--accent); }
+  .nav .ico { width: 18px; text-align: center; }
+  .side .spacer { flex: 1; }
+  .ratebadge { background: var(--soft); border-radius: 12px; padding: 12px 14px; }
+  .ratebadge .lab { font-size: 11px; color: var(--mut); text-transform: uppercase; letter-spacing: .05em; }
+  .ratebadge .big { font-size: 22px; font-weight: 700; }
+  .ratebadge .sub { font-size: 11px; color: var(--mut); }
+
+  /* Main */
+  .main { flex: 1; padding: 28px 32px 64px; max-width: 980px; }
+  .page-h { font-size: 20px; font-weight: 700; margin: 0 0 2px; }
+  .page-sub { color: var(--mut); font-size: 13px; margin-bottom: 22px; }
+  section { display: none; }
+  section.active { display: block; }
+
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 18px 20px; margin-bottom: 16px; box-shadow: var(--shadow); }
+  .card h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--mut); margin: 0 0 14px; font-weight: 600; }
+
+  /* Hero action panel */
+  .hero { border-radius: 16px; padding: 24px 26px; margin-bottom: 18px; box-shadow: var(--shadow);
+    border: 1px solid var(--line); background: var(--panel); }
+  .hero .eyebrow { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--mut); }
+  .hero .target { font-size: 40px; font-weight: 800; letter-spacing: -.02em; margin: 6px 0 4px; }
+  .hero.go .target { color: var(--good); }
+  .hero.wait .target { color: var(--warn); }
+  .hero.no .target { color: var(--bad); }
+  .hero .line { font-size: 15px; color: var(--txt); }
+  .hero .muted { color: var(--mut); font-size: 13px; margin-top: 8px; }
+  .hero .thresholds { display: flex; gap: 28px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .hero .thresholds .lab { font-size: 12px; color: var(--mut); }
+  .hero .thresholds .num { font-size: 19px; font-weight: 700; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px,1fr)); gap: 12px; margin-bottom: 16px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; box-shadow: var(--shadow); }
+  .stat .lab { color: var(--mut); font-size: 12px; }
+  .stat .num { font-size: 23px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 3px; }
+  .pos { color: var(--good); } .neg { color: var(--bad); }
+  .pill { display:inline-block; font-size:11px; padding:1px 7px; border-radius:20px; background:var(--soft); color:var(--mut); margin-left:6px; }
+
+  .verdict { border-radius: 12px; padding: 16px 18px; display:flex; align-items:center; gap:14px; }
+  .verdict.go { background: var(--goodbg); } .verdict.wait { background: var(--warnbg); } .verdict.no { background: var(--badbg); }
+  .verdict .badge { font-size: 22px; }
+  .verdict .t { font-weight: 700; }
+  .verdict.go .t { color: var(--good); } .verdict.wait .t { color: var(--warn); } .verdict.no .t { color: var(--bad); }
+  .verdict .d { color: var(--mut); font-size: 13px; }
+
+  .row { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; }
+  .row .k { color: var(--mut); }
+  .row .v { font-variant-numeric: tabular-nums; font-weight: 500; }
+
+  label { display: block; font-size: 12px; color: var(--mut); margin-bottom: 5px; }
+  input, select { width: 100%; background: var(--panel); border: 1px solid var(--line); color: var(--txt);
+    border-radius: 9px; padding: 9px 11px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accentbg); }
+  .inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+
+  .spark { display: flex; align-items: flex-end; gap: 3px; height: 90px; margin-top: 6px; }
+  .spark div { flex: 1; background: var(--accent); border-radius: 2px 2px 0 0; opacity: .35; min-height: 2px; }
+  .spark div.last { opacity: 1; }
+  .foot { color: var(--mut); font-size: 12px; line-height: 1.65; }
+  a.link { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="side">
+    <div class="brand"><span class="dot">€</span> Refi Tracker</div>
+    <nav class="nav" id="nav">
+      <a data-sec="overview" class="active"><span class="ico">◎</span> Overview</a>
+      <a data-sec="market"><span class="ico">📈</span> Market trend</a>
+      <a data-sec="loan"><span class="ico">📄</span> Your loan</a>
+      <a data-sec="about"><span class="ico">ℹ️</span> How it works</a>
+    </nav>
+    <div class="spacer"></div>
+    <div style="margin-bottom:12px">
+      <label style="padding-left:2px">Market (country)</label>
+      <select id="i_country"></select>
+    </div>
+    <div class="ratebadge">
+      <div class="lab">Market rate</div>
+      <div class="big" id="side_market">–</div>
+      <div class="sub" id="side_period">consumer loans</div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <!-- OVERVIEW -->
+    <section id="overview" class="active">
+      <div class="page-h">Overview</div>
+      <div class="page-sub">Your target rate, current situation, and savings at a glance.</div>
+
+      <div id="hero" class="hero wait">
+        <div class="eyebrow">Go get it if you're offered below</div>
+        <div class="target" id="hero_target">…</div>
+        <div class="line" id="hero_line">Loading market data…</div>
+        <div class="muted" id="hero_muted"></div>
+        <div class="thresholds">
+          <div><div class="lab">Break-even rate</div><div class="num" id="hero_be">–</div></div>
+          <div><div class="lab">Your rate now</div><div class="num" id="hero_your">–</div></div>
+          <div><div class="lab">Market rate now</div><div class="num" id="hero_mkt">–</div></div>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="stat"><div class="lab">Remaining balance</div><div class="num" id="s_bal">–</div></div>
+        <div class="stat"><div class="lab">Interest left</div><div class="num" id="s_int">–</div></div>
+        <div class="stat"><div class="lab">Payments left</div><div class="num" id="s_left">–</div></div>
+        <div class="stat"><div class="lab">Savings at market rate</div><div class="num" id="s_save">–</div></div>
+      </div>
+
+      <div class="card">
+        <h2>Verdict today</h2>
+        <div id="verdict" class="verdict wait">
+          <span class="badge">⏳</span>
+          <div><div class="t" id="v_t">Loading…</div><div class="d" id="v_d"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>The numbers</h2>
+        <div class="row"><span class="k">Monthly payment (current)</span><span class="v" id="r_pmt">–</span></div>
+        <div class="row"><span class="k">Payments made / remaining</span><span class="v" id="r_prog">–</span></div>
+        <div class="row"><span class="k">Remaining balance today</span><span class="v" id="r_bal">–</span></div>
+        <div class="row"><span class="k">Interest left on current loan</span><span class="v" id="r_curint">–</span></div>
+        <div class="row"><span class="k">Refinance: new monthly payment</span><span class="v" id="r_newpmt">–</span></div>
+        <div class="row"><span class="k">Refinance: interest + early-repayment fee</span><span class="v" id="r_newint">–</span></div>
+        <div class="row"><span class="k"><b>Net savings if you refinance today</b></span><span class="v" id="r_save">–</span></div>
+      </div>
+    </section>
+
+    <!-- MARKET -->
+    <section id="market">
+      <div class="page-h">Market trend</div>
+      <div class="page-sub">Consumer-loan rates (ECB benchmark), last 24 months.</div>
+      <div class="card">
+        <h2 id="market_h">Annualised agreed rate — new business</h2>
+        <div class="spark" id="spark"></div>
+        <div class="foot" id="trendfoot" style="margin-top:12px"></div>
+      </div>
+      <div class="grid">
+        <div class="stat"><div class="lab">Latest</div><div class="num" id="m_latest">–</div></div>
+        <div class="stat"><div class="lab">12-month low</div><div class="num" id="m_low">–</div></div>
+        <div class="stat"><div class="lab">12-month high</div><div class="num" id="m_high">–</div></div>
+      </div>
+    </section>
+
+    <!-- LOAN -->
+    <section id="loan">
+      <div class="page-h">Your loan</div>
+      <div class="page-sub">Edit anything — every figure recalculates instantly. Saved in your browser.</div>
+      <div class="card">
+        <h2>Loan terms</h2>
+        <div class="inputs">
+          <div><label>Amount borrowed (€)</label><input id="i_amount" type="number" value="7000" step="100"></div>
+          <div><label>Disbursal date</label><input id="i_start" type="date" value="2026-01-20"></div>
+          <div><label>Term (months)</label><input id="i_term" type="number" value="24"></div>
+          <div><label>Nominal rate % (per year)</label><input id="i_rate" type="number" value="9.25" step="0.01"></div>
+          <div><label>APR % (effective)</label><input id="i_apr" type="number" value="9.65" step="0.01"></div>
+          <div><label>Early-repayment fee % of balance</label><input id="i_fee" type="number" value="1.0" step="0.1"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Your trigger</h2>
+        <div class="inputs">
+          <div><label>Only switch if I save at least (€)</label><input id="i_targetsave" type="number" value="100" step="25"></div>
+        </div>
+        <div class="foot" style="margin-top:12px">
+          This sets the headline target on the Overview page: the interest rate a new loan needs to beat
+          for you to pocket at least this much after the early-repayment fee.
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="about">
+      <div class="page-h">How it works</div>
+      <div class="page-sub">What the target means and where the data comes from.</div>
+      <div class="card foot" style="font-size:13px">
+        <p><b>The target rate.</b> The dashboard solves for the interest rate at which a new loan — covering your
+        remaining balance plus the early-repayment penalty — would cost less than finishing the current loan.
+        The <b>break-even rate</b> is where savings hit €0; the headline <b>"go get it" rate</b> is where you'd save
+        at least your chosen target. If a lender quotes an APR below that number, it's worth switching.</p>
+        <p><b>The market figure.</b> No public feed quotes the exact rate you'd personally be offered — consumer-loan
+        pricing is individual. This uses the ECB's official benchmark: the average <i>annualised agreed rate</i> banks
+        in the selected country charge households for new consumption loans, updated monthly. Treat it as
+        "what the market costs," not a personal quote.</p>
+        <p><b>Nominal vs APR.</b> Your APR includes fees; the benchmark is a nominal-style rate, so it's compared to
+        your nominal rate. Any real offer's true cost is its own APR — compare that to the target.</p>
+        <p><b>Not financial advice.</b> This is an estimate using a standard annuity model and a national-average
+        benchmark. Confirm any decision with the actual loan offer and terms.</p>
+        <p>Source: <a class="link" href="https://data.ecb.europa.eu/" target="_blank">ECB Data Portal</a>,
+        MIR statistics (consumer credit to households, new business).</p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+const eur = n => "€" + Math.round(n).toLocaleString("de-DE");
+const eur2 = n => "€" + n.toLocaleString("de-DE", {minimumFractionDigits:2, maximumFractionDigits:2});
+const pct = n => n.toFixed(2) + "%";
+
+function monthlyPayment(principal, annualPct, months) {
+  const r = annualPct / 100 / 12;
+  if (months <= 0) return 0;
+  if (r === 0) return principal / months;
+  return principal * r / (1 - Math.pow(1 + r, -months));
+}
+function balanceAfter(principal, annualPct, months, k) {
+  const r = annualPct / 100 / 12;
+  const pmt = monthlyPayment(principal, annualPct, months);
+  if (k <= 0) return principal;
+  if (k >= months) return 0;
+  if (r === 0) return principal - pmt * k;
+  return principal * Math.pow(1 + r, k) - pmt * (Math.pow(1 + r, k) - 1) / r;
+}
+function paymentsMade(startISO) {
+  const start = new Date(startISO), now = new Date();
+  let m = (now.getFullYear() - start.getFullYear()) * 12 + (now.getMonth() - start.getMonth());
+  if (now.getDate() < start.getDate()) m -= 1;
+  return Math.max(0, m);
+}
+
+let marketRate = null, marketPeriod = "", marketCountry = "", obsAll = [];
+let country = localStorage.getItem("refi.country") || "DE";
+
+function savingsAt(newRate, bal, fee, rem, curInterestLeft) {
+  const newPmt = monthlyPayment(bal + fee, newRate, rem);
+  return curInterestLeft - (newPmt * rem - bal);
+}
+// Solve for the new rate that yields exactly `targetSave` of savings (bisection).
+function rateForSavings(targetSave, bal, fee, rem, curInterestLeft, curRate) {
+  let lo = 0, hi = Math.max(curRate, 30);
+  if (savingsAt(hi, bal, fee, rem, curInterestLeft) > targetSave) return hi;
+  if (savingsAt(lo, bal, fee, rem, curInterestLeft) < targetSave) return null;
+  for (let i = 0; i < 60; i++) {
+    const mid = (lo + hi) / 2;
+    if (savingsAt(mid, bal, fee, rem, curInterestLeft) > targetSave) lo = mid; else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+const FIELDS = ["i_amount","i_start","i_term","i_rate","i_apr","i_fee","i_targetsave"];
+function saveInputs() { FIELDS.forEach(id => localStorage.setItem("refi."+id, document.getElementById(id).value)); }
+function loadInputs() { FIELDS.forEach(id => { const v = localStorage.getItem("refi."+id); if (v !== null) document.getElementById(id).value = v; }); }
+
+function recalc() {
+  const amount = +document.getElementById("i_amount").value;
+  const start  = document.getElementById("i_start").value;
+  const term   = +document.getElementById("i_term").value;
+  const rate   = +document.getElementById("i_rate").value;
+  const feePct = +document.getElementById("i_fee").value;
+  const targetSave = +document.getElementById("i_targetsave").value;
+  saveInputs();
+
+  const pmt = monthlyPayment(amount, rate, term);
+  const made = Math.min(paymentsMade(start), term);
+  const rem = Math.max(0, term - made);
+  const bal = balanceAfter(amount, rate, term, made);
+  const fee = bal * feePct / 100;
+  const curInterestLeft = pmt * rem - bal;
+
+  const mr = marketRate ?? rate;
+  const newPmt = monthlyPayment(bal + fee, mr, rem);
+  const newCost = newPmt * rem - bal;
+  const savingsNow = curInterestLeft - newCost;
+
+  const beRate = rateForSavings(0, bal, fee, rem, curInterestLeft, rate);
+  const goRate = rateForSavings(targetSave, bal, fee, rem, curInterestLeft, rate);
+
+  set("r_pmt", eur2(pmt));
+  set("r_prog", `${made} / ${rem}`);
+  set("r_bal", eur2(bal));
+  set("r_curint", eur2(curInterestLeft));
+  set("r_newpmt", rem ? eur2(newPmt) : "–");
+  set("r_newint", eur2(newCost));
+  const rs = document.getElementById("r_save");
+  rs.textContent = signed(savingsNow); rs.className = "v " + (savingsNow >= 0 ? "pos" : "neg");
+
+  set("s_bal", eur(bal));
+  set("s_int", eur(curInterestLeft));
+  set("s_left", rem);
+  const ss = document.getElementById("s_save");
+  ss.textContent = signed(savingsNow); ss.className = "num " + (savingsNow >= 0 ? "pos" : "neg");
+
+  set("hero_your", pct(rate));
+  set("hero_mkt", marketRate != null ? pct(marketRate) : "–");
+  set("hero_be", beRate != null ? pct(beRate) : "n/a");
+
+  const hero = document.getElementById("hero");
+  if (marketRate == null) return;
+
+  if (rem <= 1 || beRate == null || beRate <= 0.05) {
+    hero.className = "hero no";
+    set("hero_target", "—");
+    set("hero_line", "Refinancing can't pay off on this loan anymore.");
+    set("hero_muted", `Only ${rem} payment(s) and ~${eur(curInterestLeft)} of interest are left — fees would outweigh any rate gain.`);
+  } else if (goRate == null) {
+    hero.className = "hero no";
+    set("hero_target", "—");
+    set("hero_line", `Saving €${targetSave} isn't achievable on this loan, even at 0%.`);
+    set("hero_muted", `Break-even is ${pct(beRate)}; below that you'd save a little, but never reach your €${targetSave} target. Lower the target on the "Your loan" page to see a reachable rate.`);
+  } else {
+    hero.className = "hero go";
+    set("hero_target", "≤ " + pct(goRate));
+    set("hero_line", `If a lender offers an APR at or below ${pct(goRate)}, take it — you'd save at least €${targetSave}.`);
+    set("hero_muted", `Break-even is ${pct(beRate)} (any offer below that saves something). Market is at ${pct(marketRate)} right now.`);
+  }
+
+  const v = document.getElementById("verdict");
+  const vt = document.getElementById("v_t"), vd = document.getElementById("v_d");
+  const badge = v.querySelector(".badge");
+  const gap = rate - marketRate;
+  if (rem <= 1) {
+    v.className = "verdict no"; badge.textContent = "✕";
+    vt.textContent = "Too late to bother"; vd.textContent = `Only ${rem} payment(s) left.`;
+  } else if (savingsNow >= targetSave) {
+    v.className = "verdict go"; badge.textContent = "✓";
+    vt.textContent = `Refinance now — save ~${eur(savingsNow)}`;
+    vd.textContent = `Market (${pct(marketRate)}) already clears your €${targetSave} target.`;
+  } else if (savingsNow > 0) {
+    v.className = "verdict wait"; badge.textContent = "⏳";
+    vt.textContent = `Marginal — save only ~${eur(savingsNow)}`;
+    vd.textContent = `Below your €${targetSave} target. Wait for a rate at or under ${goRate!=null?pct(goRate):"the target"}.`;
+  } else {
+    v.className = "verdict no"; badge.textContent = "✕";
+    vt.textContent = "Don't refinance";
+    vd.textContent = gap > 0 ? `Fees outweigh the ${gap.toFixed(2)}-pt rate gap on a loan this small.` : `Market (${pct(marketRate)}) isn't below your ${pct(rate)}.`;
+  }
+}
+function set(id, val){ document.getElementById(id).textContent = val; }
+function signed(n){ return (n >= 0 ? "+" : "−") + eur(Math.abs(n)).slice(1); }
+
+async function loadCountries() {
+  const sel = document.getElementById("i_country");
+  try {
+    const map = await (await fetch("/api/countries")).json();
+    sel.innerHTML = "";
+    Object.entries(map).forEach(([code, name]) => {
+      const o = document.createElement("option");
+      o.value = code; o.textContent = name; sel.appendChild(o);
+    });
+    sel.value = country;
+  } catch (e) { /* server will still default to DE */ }
+  sel.addEventListener("change", () => {
+    country = sel.value; localStorage.setItem("refi.country", country); loadRate();
+  });
+}
+
+async function loadRate() {
+  try {
+    const res = await fetch("/api/rate?country=" + encodeURIComponent(country));
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    marketRate = data.latest.value; marketPeriod = data.latest.period;
+    marketCountry = data.country; obsAll = data.observations;
+
+    set("side_market", pct(marketRate));
+    set("side_period", `${marketPeriod} · ${marketCountry}`);
+    set("market_h", `${marketCountry} — annualised agreed rate, new business`);
+
+    const vals = obsAll.map(o => o.value);
+    const min = Math.min(...vals), max = Math.max(...vals);
+    const spark = document.getElementById("spark"); spark.innerHTML = "";
+    obsAll.forEach((o,i) => {
+      const d = document.createElement("div");
+      d.style.height = (max===min ? 50 : 10 + 78*(o.value-min)/(max-min)) + "px";
+      if (i === obsAll.length-1) d.className = "last";
+      d.title = `${o.period}: ${o.value}%`;
+      spark.appendChild(d);
+    });
+    const f = obsAll[0], l = obsAll[obsAll.length-1];
+    const dir = l.value > f.value ? "risen" : "fallen";
+    document.getElementById("trendfoot").innerHTML =
+      `${f.period}: <b>${f.value}%</b> → ${l.period}: <b>${l.value}%</b> — rates have ${dir} ${Math.abs(l.value-f.value).toFixed(2)} pts over the window.`;
+    const last12 = obsAll.slice(-12).map(o=>o.value);
+    set("m_latest", pct(l.value)); set("m_low", pct(Math.min(...last12))); set("m_high", pct(Math.max(...last12)));
+  } catch (e) {
+    set("v_t", "Couldn't load ECB data"); document.getElementById("v_d").textContent = e.message;
+  }
+  recalc();
+}
+
+document.getElementById("nav").addEventListener("click", e => {
+  const a = e.target.closest("a"); if (!a) return;
+  document.querySelectorAll("#nav a").forEach(x => x.classList.remove("active"));
+  document.querySelectorAll("section").forEach(s => s.classList.remove("active"));
+  a.classList.add("active");
+  document.getElementById(a.dataset.sec).classList.add("active");
+});
+
+loadInputs();
+document.querySelectorAll("input").forEach(el => el.addEventListener("input", recalc));
+loadCountries();
+loadRate();
+</script>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{
+  "name": "loan-refinance-tracker",
+  "version": "1.0.0",
+  "description": "A local dashboard that tracks euro-area consumer-loan interest rates (ECB benchmark) against your loan and tells you the exact rate at which refinancing pays off.",
+  "type": "commonjs",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "loan",
+    "refinance",
+    "interest-rate",
+    "ecb",
+    "dashboard",
+    "personal-finance"
+  ],
+  "license": "MIT"
+}
